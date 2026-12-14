@@ -1,0 +1,6 @@
+request_seconds = 1.5
+edit_seconds = 15
+maxlag = 5
+retries = 4
+error_limit = 3
+batch = 20

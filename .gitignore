@@ -1,0 +1,13 @@
+*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/AGENTS.md
+!/pyproject.toml
+!/settings.toml
+!/fingerwikibot/
+!/fingerwikibot/*.py
+!/fingerwikibot/tasks/
+!/fingerwikibot/tasks/*.py
+!/tests/
+!/tests/test_*.py

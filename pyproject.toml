@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "FingerWikiBot"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["requests>=2.32,<3","pywikibot>=11,<12","mwparserfromhell>=0.7,<1"]
+license = {file="LICENSE"}
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+fingerwikibot = "fingerwikibot.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["fingerwikibot*"]
