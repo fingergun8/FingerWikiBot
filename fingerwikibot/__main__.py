@@ -10,7 +10,16 @@ from .execution import run
 def main():
     p = argparse.ArgumentParser()
     p.add_argument(
-        "command", choices=["scan", "report", "apply", "rollback", "journal"]
+        "command",
+        choices=[
+            "sample",
+            "inventory",
+            "scan",
+            "report",
+            "apply",
+            "rollback",
+            "journal",
+        ],
     )
     p.add_argument("--task", choices=TASKS, default="eu")
     p.add_argument("--folder", type=Path, default=Path("local"))
@@ -37,9 +46,22 @@ def main():
         p.error("read-only command")
     folder = a.folder / a.task
     folder.mkdir(parents=True, exist_ok=True)
-    db = connect(folder / "state.sqlite")
+
     api = API(cfg)
     task = TASKS[a.task]
+    if a.command == "sample":
+        from .inventory import sample
+
+        sample(api, folder, task)
+        return
+    if a.command == "inventory":
+        from .inventory import collect, summarize
+
+        path = folder / "inventory.sqlite"
+        collect(api, reversed(task.ROOTS), path)
+        summarize(path, folder, task)
+        return
+    db = connect(folder / "state.sqlite")
     if a.command == "journal":
         for row in db.execute("SELECT * FROM journal"):
             print(*row)

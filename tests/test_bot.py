@@ -141,7 +141,10 @@ def test_reports(tmp_path):
     assert json.loads((tmp_path / "plan.json").read_text("utf8"))["summary"][
         "possible_duplicates"
     ] == ["EUR 1974-728"]
-    assert "<script>" not in (tmp_path / "plan.html").read_text("utf8")
+    html = (tmp_path / "plan.html").read_text("utf8")
+    assert html.count("<script>") == 1
+    assert "File:&lt;script&gt;" in html
+    assert "<script>" not in html.split("</article><script>")[0]
     assert (tmp_path / "plan.csv").stat().st_size
 
 
@@ -238,3 +241,68 @@ def test_login_and_edit(monkeypatch):
     assert api.edit(TITLE, "change", 7, "summary") == 8
     args = api.call.call_args.kwargs
     assert args["baserevid"] == 7 and args["nocreate"] and args["assertuser"] == BOT
+
+
+def test_inventory_resume_and_duplicate_guard(tmp_path):
+    from fingerwikibot.inventory import collect, summarize
+    from fingerwikibot.report import overview
+    import csv
+
+    cursor = {"continue": "-||", "cmcontinue": "resume"}
+
+    def response(pid, title):
+        return {"query": {"categorymembers": [{"pageid": pid, "title": title}]}}
+
+    api = Mock()
+    api.members.side_effect = [
+        dict(response(4, TITLE), **{"continue": cursor}),
+        RuntimeError("interrupted"),
+    ]
+    path = tmp_path / "inventory.sqlite"
+    with pytest.raises(RuntimeError):
+        collect(api, eu.ROOTS, path)
+    with pytest.raises(RuntimeError):
+        summarize(path, tmp_path, eu)
+    api.members.side_effect = [
+        response(7, "File:EUR 1974-728 en.pdf"),
+        response(8, "File:<script>.png"),
+        response(9, "File:EUDR 1974-15.pdf"),
+    ]
+    collect(api, eu.ROOTS, path)
+    assert api.members.call_args_list[2].args[-1] == cursor
+    collect(api, eu.ROOTS, path)
+    assert api.members.call_count == 5
+    summary = summarize(path, tmp_path, eu)
+    assert summary["unique"] == 4 and summary["years"][ROOT]["1974"] == 2
+    assert summary["results"] == {"duplicate_id": 2, "missing_id": 1, "single_id": 1}
+    assert "<script>" not in (tmp_path / "inventory.html").read_text("utf8")
+    with (tmp_path / "inventory.csv").open(encoding="utf-8-sig") as f:
+        assert len(list(csv.DictReader(f))) == 4
+    db = connect(tmp_path / "state.sqlite")
+    save(db, eu.plan(page(), ROOT, set()))
+    assert overview(db)[1]["EUR 1974-728"] == 2
+    db.close()
+
+
+def test_sample_read_only(tmp_path):
+    from fingerwikibot.inventory import collect, sample
+
+    api = Mock(cfg={"batch": 20})
+
+    def members(root, kind, limit, cursor):
+        rows = []
+        if kind == "file" and root == ROOT:
+            rows = [dict(pageid=i, title=f"File:EUR 1974-{i}.pdf") for i in (4, 5)]
+        return {"query": {"categorymembers": rows}}
+
+    api.members.side_effect = members
+    api.pages.side_effect = lambda titles: {
+        t: page(t) if t.startswith("File:") else {"missing": True} for t in titles
+    }
+    collect(api, eu.ROOTS, tmp_path / "inventory.sqlite")
+    sample(api, tmp_path, eu)
+    result = json.loads((tmp_path / "sample" / "plan.json").read_text("utf8"))
+    assert result["summary"]["checked"] == 1
+    assert result["files"][0]["title"] == "File:EUR 1974-4.pdf"
+    api.edit.assert_not_called()
+    assert not (tmp_path / "state.sqlite").exists()

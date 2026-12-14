@@ -1,4 +1,5 @@
 import csv, json
+from pathlib import Path
 from collections import Counter
 from difflib import unified_diff
 from html import escape
@@ -35,6 +36,13 @@ def overview(db):
         counts.update(r["ids"])
         if not r["reason"]:
             names.update([r["parent"], r["target"]])
+    database = db.execute("PRAGMA database_list").fetchone()[2]
+    if database:
+        index = Path(database).with_name("inventory.json")
+        if index.exists():
+            duplicates = json.loads(index.read_text(encoding="utf8"))["duplicates"]
+            for key in counts.keys() & duplicates.keys():
+                counts[key] = max(counts[key], duplicates[key])
     return (
         dict(
             checked=reasons.total(), years=dict(sorted(years.items())), results=reasons
@@ -65,6 +73,9 @@ def report(db, api, folder):
   <h1>FingerWikiBot · Предварительный план</h1><p>Схема требует согласования. missing — требуется создание, review — проверить вручную. Повтор идентификатора может означать другой язык.</p>"""
         )
         h.write(
+            f"<p>Проверено {summary['checked']} · кандидатов до проверки повторов {summary['results']['candidate']} · <a href='#files'>К файлам</a></p><details><summary>Распределение по годам и статус категорий</summary>"
+        )
+        h.write(
             "<pre>"
             + escape(json.dumps(summary, ensure_ascii=False, indent=2))
             + "</pre>"
@@ -73,6 +84,9 @@ def report(db, api, folder):
             h.write(
                 f'<a href="{url(name)}">{escape(name)}</a> · {categories[name]}<br>'
             )
+        h.write(
+            "</details><h2 id='files'>Файлы</h2><label>Поиск по названию или идентификатору <input type=search id=filter></label> <label><input type=checkbox id=skips> Только пропуски и повторы</label> <output id=found></output>"
+        )
         writer = csv.writer(c)
 
         for i, r in enumerate(rows(db)):
@@ -111,4 +125,18 @@ def report(db, api, folder):
    <details><summary>Категории</summary>{escape(' · '.join(r['categories']))}</details><pre>{escape(d)}</pre></article>"""
             )
         j.write("]}")
-        h.write("</html>")
+        h.write("""<script>
+const query=document.getElementById("filter"), skips=document.getElementById("skips");
+const rows=Array.from(document.querySelectorAll("article"), a=>[a,a.textContent.toLowerCase()]);
+function update(){
+ const q=query.value.toLowerCase().trim();
+ let n=0;
+ for(const [row,s] of rows){
+  row.hidden=(skips.checked&&!row.classList.contains("skip"))||!s.includes(q);
+  if(!row.hidden)n++;
+ }
+ document.getElementById("found").textContent="Показано "+n;
+}
+query.oninput=skips.onchange=update;
+update();
+</script></html>""")

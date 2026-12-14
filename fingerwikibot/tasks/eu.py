@@ -36,6 +36,16 @@ def ids(rx, s):
     )
 
 
+def classify(root, names):
+    if len(names) != 1:
+        return "", "ambiguous_id" if names else "missing_id"
+    key, number = names[0].split()
+    year, n = map(int, number.split("-"))
+    if key != ROOTS[root] or year < 1952 or year > date.today().year or not n:
+        return "", "invalid_id"
+    return str(year), ""
+
+
 def plan(p, root, subcats):
     rev, text, _ = revision(p)
     title = p["title"]
@@ -67,12 +77,9 @@ def plan(p, root, subcats):
 
     if not text or not rev or p.get("ns") != 6 or "redirect" in p:
         return skip("unavailable")
-    if len(names) != 1:
-        return skip("ambiguous_id" if names else "missing_id")
-    key, number = names[0].split()
-    year, n = map(int, number.split("-"))
-    if key != ROOTS[root] or year < 1952 or year > date.today().year or not n:
-        return skip("invalid_id")
+    year, reason = classify(root, names)
+    if reason:
+        return skip(reason)
     if set(sources + metadata) - set(names):
         return skip("conflict")
     if len(
