@@ -12,10 +12,10 @@ from .report import url, report
 from .state import connect, save
 
 LABELS = {
-    "missing_id": "В названии нет стандартного идентификатора",
-    "ambiguous_id": "Несколько идентификаторов",
-    "invalid_id": "Не совпадает тип или некорректны год и номер",
-    "duplicate_id": "Один идентификатор у нескольких файлов",
+    "missing_id": "No standard identifier in the title",
+    "ambiguous_id": "Multiple identifiers",
+    "invalid_id": "Unexpected type, year or number",
+    "duplicate_id": "Multiple files share an identifier",
 }
 
 
@@ -112,17 +112,17 @@ def summarize(path, folder, task):
     )
     with (folder / "inventory.html").open("w", encoding="utf8") as h:
         h.write(
-            """<!doctype html><html lang=ru><meta charset=utf-8><title>FingerWikiBot · Реестр</title>
+            """<!doctype html><html lang=en><meta charset=utf-8><title>FingerWikiBot · Inventory</title>
 <style>body{max-width:960px;margin:3em auto;padding:0 4%;font:16px/1.55 system-ui;color:#15314b}a{color:#075e83}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:.3em .7em;border-bottom:1px solid #d9e2ea}tr:nth-child(even){background:#f2f6fa}tr:hover{background:#dbf3ee}thead{position:sticky;top:0;background:#16465d;color:white}strong{color:#037056}</style>
-<h1>Европейское законодательство</h1><p>Проверка названий файлов в трёх категориях Wikimedia Commons. Источники и викитекст на этом этапе не проверяются. Повторы могут быть разными языковыми версиями.</p>"""
+<h1>European legislation</h1><p>This inventory covers file titles in three Wikimedia Commons categories. Source links and wikitext are checked separately. Repeated identifiers may indicate translations.</p>"""
         )
         h.write(
-            f"<p><strong>{totals.total():,}</strong> вхождений · {unique:,} уникальных страниц · <a href='#review'>{len(exceptions)} на проверку</a></p>".replace(
+            f"<p><strong>{totals.total():,}</strong> entries · {unique:,} unique pages · <a href='#review'>{len(exceptions)} for review</a></p>".replace(
                 ",", " "
             )
         )
         h.write(
-            "<table><thead><tr><th>Год</th><th>Регламенты</th><th>Решения</th><th>Директивы</th><th>Всего</th></tr></thead><tbody>"
+            "<table><thead><tr><th>Year</th><th>Regulations</th><th>Decisions</th><th>Directives</th><th>Total</th></tr></thead><tbody>"
         )
 
         def line(label, values):
@@ -134,9 +134,9 @@ def summarize(path, folder, task):
 
         for year in sorted(set().union(*years.values())):
             line(year, [c[year] for c in years.values()])
-        line("Без года", [totals[k] - v.total() for k, v in years.items()])
-        line("Всего", [totals[k] for k in years])
-        h.write("</tbody></table><h2 id='review'>Ручная проверка</h2>")
+        line("Unknown year", [totals[k] - v.total() for k, v in years.items()])
+        line("Total", [totals[k] for k in years])
+        h.write("</tbody></table><h2 id='review'>Manual review</h2>")
         previous = None
         for title, reason, ident in sorted(exceptions, key=lambda e: e[1:]):
             if reason != previous:

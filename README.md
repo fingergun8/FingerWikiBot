@@ -1,12 +1,27 @@
 # FingerWikiBot
 
-Инструмент для [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Bots). Оператор — [FingerWiki](https://commons.wikimedia.org/wiki/User:FingerWiki). Лицензия кода MIT. Первая задача — распределение документов европейского законодательства по году юридического идентификатора.
+**English** · [Русский](README.ru.md)
 
-**Статус MVP.** По умолчанию выполняется только чтение. Публикация исходников не означает разрешения на правки. Схема категорий требует обсуждения. Вход и запись проверены только с имитацией API исполнения. Реальное создание категорий и работа без подтверждения не предусмотрены.
+FingerWikiBot helps Wikimedia Commons contributors review proposed changes to file categories. Its first task is to group European legislation by the year in each document's legal identifier.
 
-## Установка на Windows 11
+[Bot account](https://commons.wikimedia.org/wiki/User:FingerWikiBot) · [Contact FingerWiki](https://commons.wikimedia.org/wiki/User_talk:FingerWiki) · [Community discussion](https://commons.wikimedia.org/wiki/Commons:Village_pump#Organising_EU_legal_documents_by_identifier_year) · [MIT license](LICENSE)
 
-Нужны Python 3.11+ и Git. В PowerShell из каталога, в котором будет храниться проект, выполните
+**Read-only by default.** The category names below are proposals. The bot does not create categories or run unattended. Login, editing and rollback have only been tested with simulated API responses.
+
+## What would change?
+
+For a PDF identified as EUR 1974-728, the proposed edit changes one category link and keeps its sort key.
+
+```diff
+-[[Category:European Union Regulations|EUR 1974-728]]
++[[Category:European Union Regulations of 1974|EUR 1974-728]]
+```
+
+The year comes from the identifier. Upload dates, scan dates and PDF timestamps play no part. The bot leaves descriptions, attribution, licenses, DEFAULTSORT and other categories intact. It does not edit Structured Data.
+
+## Install on Windows 11
+
+Use Git and Python 3.11 or later. In PowerShell, replace 3.13 with your installed version if necessary.
 
 ```powershell
 git clone https://github.com/fingergun8/FingerWikiBot.git
@@ -18,9 +33,9 @@ $python = ".\.venv\Scripts\python.exe"
 & $python -m fingerwikibot --help
 ```
 
-Подставьте установленную версию Python вместо 3.13. Активация окружения не требуется. В новом окне заново задайте переменную $python. Работайте из корня проекта. Для чтения достаточно доступа к commons.wikimedia.org, учётная запись не нужна. В запросах указан контакт оператора, при создании собственного бота замените его и имя аккаунта в api.py.
+Run commands from the repository root. Set $python again in each new shell. No activation or Commons account is needed for reading. The client identifies FingerWiki as the operator. If you fork the bot for your own use, update the contact and account name in api.py.
 
-## Первое чтение
+## Review a small batch
 
 ```powershell
 & $python -m fingerwikibot scan --limit 25 --dry-run
@@ -29,61 +44,67 @@ Start-Process .\local\eu\plan.html
 & $python -m fingerwikibot journal
 ```
 
-- scan берёт до 25 **новых вхождений на каждую из трёх категорий** за запуск. Обходит только файлы прямого уровня. Следующий запуск продолжает с сохранённой страницы API. Пустой пакет с продолжением не означает конец.
-- В local/eu/state.sqlite хранятся курсоры, исходный и предложенный текст кандидатов, ревизии и журнал операций. Запись пакета и курсора атомарна. Завершённые разделы повторно не сканируются. При перемещении файлов во время обхода возможны пропуски. Для независимого свежего снимка задайте другую папку, например --folder review2. Используйте одну и ту же папку для плана и отката. Храните резервную копию.
-- report заново проверяет существование предлагаемых категорий через API. Сами файлы остаются снимком на момент сканирования. plan.html показывает сводку, ссылки на страницы и ревизии, идентификаторы и diff. plan.json содержит summary и files. В plan.csv одна строка на файл, поля checked и year_count дают размер выборки и частоту года. Для защиты электронных таблиц перед diff добавлен апостроф. Все отчёты перезаписываются.
-- candidate означает предложение. missing у категории означает необходимость создать её после обсуждения. exists не гарантирует правильного места в дереве. review требует проверки. Числа по годам включают распознанные годы у пропущенных файлов. Повтор ID в одном плане или в соседнем inventory.json помечается duplicate и блокирует применение, в том числе для переводов.
-- Большие отчёты могут быть неудобны в браузере. Начинайте с небольшой выборки. Полный анализ викитекста всех файлов за один запуск не проверялся. Для предварительного обзора используйте inventory. Не запускайте несколько экземпляров одновременно.
+Each scan retrieves up to 25 more direct file entries **per category** in this example. It skips subcategories. The next run resumes from the last committed batch. An empty API response with a continuation token does not end the scan.
 
-## Как принимается решение
+| File in local/eu | Contents |
+| --- | --- |
+| plan.html | Searchable diffs, category status, identifiers and links to Commons pages and revisions |
+| plan.json | Summary and individual file records |
+| plan.csv | One row per file, with checked and year_count totals. Diff cells start with an apostrophe for spreadsheet safety. |
+| state.sqlite | Cursors, plans, original and proposed text for candidates, revision IDs and the edit journal |
 
-Исходные ветки — [Regulations](https://commons.wikimedia.org/wiki/Category:European_Union_Regulations), [Decisions](https://commons.wikimedia.org/wiki/Category:European_Union_Decisions) и [Directives](https://commons.wikimedia.org/wiki/Category:European_Union_Directives). У регламентов и директив есть специализированные подкатегории. См. [проект импорта](https://commons.wikimedia.org/wiki/Commons:UK_legislation_project).
+The report command refreshes category availability and overwrites the reports. File contents remain a snapshot. A candidate still needs review. A missing category needs creation, an existing category may have the wrong parent, and review indicates an uncertain status. Year counts include skipped files with a resolved year.
 
-Предложение для обсуждения — из Category:European Union Regulations через Category:European Union Regulations by year в Category:European Union Regulations of 1974. Аналогично для Decisions и Directives. Английский язык, множественное число и замена общей категории более точной соответствуют общим рекомендациям [Commons:Categories](https://commons.wikimedia.org/wiki/Commons:Categories). Точный порядок слов, отнесение старых актов ЕЭС и ЕОУС, дополнительная связь с Category:1974 in law остаются открытыми. Последняя связь не добавляется.
+The database commits each batch and cursor together. Completed categories stay complete. Files moved during a scan may be missed. Use a new folder such as --folder review2 for a fresh snapshot. Keep backups, use the same folder for review and rollback, and run one instance at a time. A full wikitext scan of 150,000 files has not been tested. Large HTML reports may strain a browser.
 
-1. В имени нужен один однозначный EUR, EUD или EUDR с четырёхзначным годом от 1952 до текущего и положительным номером. Учитываются длинные названия, языковые суффиксы, пробелы, подчёркивания и варианты дефиса. Даты загрузки, публикации и PDF не участвуют.
-2. Сверяются распознанные идентификаторы в викитексте, включая DEFAULTSORT и ссылки legislation.gov.uk с необязательным /id/. Путь eudn означает EUD. Сайт архива не опрашивается. Если ссылка отсутствует, допускается однозначное имя. Не анализируются PDF, OCR и Structured Data. Расхождения дают conflict, неопознанный формат известного пути — unknown_source, отсутствие или неоднозначность ID — missing_id или ambiguous_id. Другие форматы ссылок могут остаться незамеченными.
-3. При наличии специализированной или неизвестной категории файл пропускается. Разрешён короткий список служебных категорий SAFE. Любые шаблоны bots и nobots в распознанном виде блокируют предложение. Сложные шаблоны и псевдонимы требуют ручной проверки.
-4. Меняется только заголовок единственной прямой ссылки на исходную категорию верхнего уровня. Сохраняются ключ, описание, лицензия и остальные поля. Если цель уже есть, файл пропускается. Повторная проверка перед записью обязательна.
-
-## Контроль правок и отмена
-
-Сначала прочитайте [Commons:Bots](https://commons.wikimedia.org/wiki/Commons:Bots) и [инструкцию подачи заявки](https://commons.wikimedia.org/wiki/Commons:Bots/Requests). Нужны отдельный аккаунт, страница с оператором и параметрами работы, заявка на конкретную задачу и согласование схемы. В рамках заявки предусмотрены 5–20 демонстрационных правок под наблюдением. Для любой записи требуется отдельное разрешение оператора. Новые задачи согласуются отдельно.
-
-Безопасная проверка выбранных локальных номеров из HTML выполняется так
-
-```powershell
-& $python -m fingerwikibot apply --ids 1 2 --limit 2 --dry-run
-& $python -m fingerwikibot rollback --ids 1 --dry-run
-```
-
-Для фактической записи после получения разрешений вместо --dry-run нужен --write. Введите подтверждение для каждого номера и имя BotPassword вида FingerWikiBot@имя, затем его пароль через скрытый ввод. Используйте минимальные права. Пароль, токены и cookies не записываются на диск клиентом. Не передавайте секреты через командную строку. Одна команда обрабатывает максимум 20 номеров, по умолчанию 10. Несогласованные или отсутствующие ветки нужно разобрать вручную. Бот проверяет наличие обеих связей с родителями и запрещает создание страниц через nocreate.
-
-Для остановки нажмите Ctrl+C или создайте файл STOP в текущем каталоге командой `New-Item -ItemType File STOP`. После проверки журнала для продолжения переименуйте его командой `Rename-Item STOP STOP.old`. STOP проверяется между запросами и во время задержек. Уже отправленный запрос может завершиться. journal выводит номер плана, операцию, старую и новую ревизию, время UTC. Если новая ревизия неизвестна (None), запись в этой базе блокируется. Сохраните копию, сравните историю и вклад аккаунта, вручную согласуйте журнал с фактической ревизией до возобновления. Не повторяйте запрос вслепую.
-
-Откат создаёт новую ревизию с предыдущим текстом только при совпадении последней ревизии, автора FingerWikiBot и полного текста с журналом и планом. Любое последующее редактирование блокирует откат. Используйте только собственную доверенную базу.
-
-## Устройство и расширение
-
-- api.py реализует последовательные запросы [categorymembers](https://www.mediawiki.org/wiki/API:Categorymembers), [продолжение](https://www.mediawiki.org/wiki/API:Continue) и [edit](https://www.mediawiki.org/wiki/API:Edit) с baserevid. Прямой Action API позволяет явно контролировать курсоры, повторы и журнал. [Pywikibot](https://www.mediawiki.org/wiki/Manual:Pywikibot) исключает отключённые участки текста при анализе, mwparserfromhell разбирает ссылки.
-- settings.toml задаёт интервал запросов 1,5 с, правок от 15 с, [maxlag](https://www.mediawiki.org/wiki/Manual:Maxlag_parameter) 5, четыре повтора с растущей паузой при временных ошибках и HTTP 429, размер пакета 20. Учитывается числовой Retry-After. После трёх подряд ошибок предварительной проверки выполнение прекращается. Неопределённый результат записи останавливает процесс сразу. См. [API Etiquette](https://www.mediawiki.org/wiki/API:Etiquette).
-- state.py хранит снимки и курсоры, categories.py проверяет дерево, wiki.py меняет ссылки, report.py формирует файлы, execution.py проверяет условия записи и отката. Для родственной задачи добавьте модуль с ROOTS и plan(page, root, subcats) по образцу tasks/eu.py, зарегистрируйте в TASKS и покройте тестами. Выбор через --task. Задачи для газет и архивов могут переиспользовать этот планировщик. Для OCR, SDC, поиска дублей по содержимому и иных типов изменений потребуется отдельный исполнитель и формат плана. Они не реализованы в MVP.
-- Тесты используют синтетические страницы и подмену API. Перед публикацией проверяйте список отслеживаемых файлов. Локальные отчёты с фрагментами Commons не входят в лицензию кода.
-
-## Реестр названий и выборка по годам
-
-Из корня проекта после установки выполните
+## Inventory and year coverage
 
 ```powershell
 & $python -m fingerwikibot inventory --folder audit
 & $python -m fingerwikibot sample --folder audit
 ```
 
-Обе команды работают только на чтение. Они рассчитаны на полный реестр, параметр --limit относится к scan и командам правок.
+Both commands are read-only and use the full inventory. The --limit option applies to scan, apply and rollback.
 
-1. inventory проходит прямых участников трёх категорий по 500 записей за запрос. В audit/eu/inventory.sqlite хранятся только название категории, pageid, название файла, курсор и время обновления. Для продолжения повторите команду. Завершённый обход повторно не запрашивает список. Для обновления снимка задайте новую папку.
-2. inventory.html содержит распределение по годам и ссылки на исключения. inventory.csv содержит все вхождения, inventory.json — сводку и повторяющиеся идентификаторы. Числа в таблице включают повторные ID с распознанным годом. single_id означает, что в названии найден один подходящий идентификатор и он не повторяется в реестре. Это не разрешение на правку. duplicate_id указывает на совпадение идентификатора, сами файлы могут различаться.
-3. sample перечитывает викитекст одного файла с минимальным pageid среди уникальных ID каждой пары «тип документа и год», а также всех исключений. Это воспроизводимая проверка покрытия, она не даёт статистической оценки точности всей коллекции. Результаты находятся в audit/eu/sample/plan.html, plan.json и plan.csv. Номера из этих отчётов не предназначены для apply. Выборка строится в памяти, без записи в базу правок.
-4. При обычном scan и apply с тем же --folder audit используется список повторов из inventory.json рядом со state.sqlite. Оба файла следует сохранять вместе. Без реестра учитываются только повторы внутри плана. При изменениях коллекции снимок может устареть.
+1. **inventory** fetches up to 500 titles per request. Run it again to resume. The audit/eu/inventory.sqlite database stores category names, page IDs, titles, cursors and update times. A completed inventory can be exported again offline. Use a new folder to refresh it.
+2. Open inventory.html for year counts and exceptions. inventory.csv lists every entry. inventory.json contains summary counts and repeated identifiers. A single_id is unique in this inventory. A duplicate_id can indicate translations or different editions. Year totals include repeated IDs.
+3. **sample** reads one file description per document type and year, choosing the lowest page ID among unique identifiers, plus all exceptions. This checks coverage and cannot estimate collection-wide accuracy. Reports appear in audit/eu/sample as plan.html, plan.json and plan.csv. The sample uses an in-memory database. Its row numbers cannot be used for edits.
+4. Run scan and apply with the same --folder audit to include inventory-wide duplicate checks. Keep inventory.json next to state.sqlite. Without it, only repeated identifiers within the current plan are blocked. The inventory can become stale.
 
-Пример для обсуждения именования — [United Kingdom Acts of Parliament 1974](https://commons.wikimedia.org/wiki/Category:United_Kingdom_Acts_of_Parliament_1974). Краткий вариант без «of» требует отдельного согласования. В планах сохранён первоначальный вариант.
+## How the bot decides
+
+The source categories are [Regulations](https://commons.wikimedia.org/wiki/Category:European_Union_Regulations), [Decisions](https://commons.wikimedia.org/wiki/Category:European_Union_Decisions) and [Directives](https://commons.wikimedia.org/wiki/Category:European_Union_Directives). Many PDFs come from the [UK legislation project](https://commons.wikimedia.org/wiki/Commons:UK_legislation_project).
+
+1. The title must contain one distinct EUR, EUD or EUDR identifier matching the category, a year from 1952 through the current year and a positive number. Long titles, language suffixes, underscores and several dash variants are supported.
+2. The parser compares identifiers in visible wikitext, including DEFAULTSORT and recognised legislation.gov.uk URLs. The /id/ segment is optional and eudn maps to EUD. It does not fetch the source website, inspect PDFs or run OCR. An unambiguous title can suffice without a source link. Unsupported URL patterns may go undetected.
+3. Missing, ambiguous or invalid identifiers, conflicting evidence and malformed recognised source paths trigger review. Specialised and unfamiliar categories also block changes. The SAFE allowlist covers a few maintenance categories. Recognised bots and nobots templates cause a skip. Complex templates and aliases need manual inspection.
+4. The bot changes only the title of a single direct, top-level category link. It skips files already in the target category and rechecks the plan immediately before editing.
+
+The proposed tree places European Union Regulations of 1974 under European Union Regulations by year. The shorter naming pattern in [United Kingdom Acts of Parliament 1974](https://commons.wikimedia.org/wiki/Category:United_Kingdom_Acts_of_Parliament_1974), treatment of earlier EEC and ECSC acts and links to annual law categories are open questions. See [Commons category guidance](https://commons.wikimedia.org/wiki/Commons:Categories).
+
+## Supervised edits and rollback
+
+Read [Commons:Bots](https://commons.wikimedia.org/wiki/Commons:Bots) and the [request instructions](https://commons.wikimedia.org/wiki/Commons:Bots/Requests). Use a separate account, identify the operator on its user page and seek approval for each task. Agree on the category tree before testing. The request process calls for 5–20 supervised test edits. Obtain explicit operator permission before any write.
+
+Preview selected local plan IDs with
+
+```powershell
+& $python -m fingerwikibot apply --ids 1 2 --limit 2 --dry-run
+& $python -m fingerwikibot rollback --ids 1 --dry-run
+```
+
+Only after authorisation, replace --dry-run with --write. Confirm each ID individually. Enter a BotPassword username such as FingerWikiBot@name and use the hidden password prompt. Grant minimal rights. Never pass secrets on the command line. The client keeps credentials, tokens and cookies in memory. Each command accepts up to 10 IDs by default and at most 20. The bot verifies both parent links and uses nocreate to prevent page creation.
+
+**Stop** with Ctrl+C or create a STOP file in the working directory using `New-Item -ItemType File STOP`. The client checks between requests and during delays. An in-flight request may still finish. Inspect the journal before removing the stop signal with `Rename-Item STOP STOP.old`.
+
+The journal lists plan ID, operation, previous revision, new revision and UTC time. An unknown result (None) blocks further writes. Back up the database, compare page history with the bot's contributions and reconcile the journal manually. Never blindly retry an uncertain write.
+
+Rollback restores the previous text in a new revision only if the latest revision ID, author and full text match the bot's recorded edit. Any intervening edit blocks rollback. Use only a trusted local database.
+
+## Development
+
+- api.py handles sequential [category queries](https://www.mediawiki.org/wiki/API:Categorymembers), [continuation](https://www.mediawiki.org/wiki/API:Continue) and [edits](https://www.mediawiki.org/wiki/API:Edit) with baserevid. [Pywikibot](https://www.mediawiki.org/wiki/Manual:Pywikibot) excludes disabled text and mwparserfromhell parses links.
+- settings.toml defaults to 1.5 seconds between requests, at least 15 seconds between edits, [maxlag](https://www.mediawiki.org/wiki/Manual:Maxlag_parameter) 5 and batches of 20. Transient read failures and HTTP 429 trigger up to four retries with increasing delays. Numeric Retry-After values are respected. Three consecutive preflight failures stop execution. An uncertain write stops it immediately. See [API etiquette](https://www.mediawiki.org/wiki/API:Etiquette).
+- state.py handles snapshots and cursors, categories.py checks the tree, wiki.py edits links, inventory.py builds the title index, report.py exports plans and execution.py controls writes and rollback.
+- Add related tasks under fingerwikibot/tasks with ROOTS and plan(page, root, subcats), register them in TASKS and select them with --task. See tasks/eu.py and [development guidelines](AGENTS.md). Inventory and sampling use the EU identifier helpers. OCR, Structured Data and content-based deduplication would require separate planners or executors.
+- Tests use synthetic pages and mocked API responses. Keep local reports and databases out of Git. The MIT license covers the code. Commons content retains its own licensing terms.

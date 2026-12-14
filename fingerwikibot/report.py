@@ -68,12 +68,12 @@ def report(db, api, folder):
     ):
         j.write('{"summary":' + json.dumps(summary, ensure_ascii=False) + ',"files":[')
         h.write(
-            """<!doctype html><html lang=ru><meta charset=utf-8><title>FingerWikiBot · План</title>
+            """<!doctype html><html lang=en><meta charset=utf-8><title>FingerWikiBot · Plan</title>
   <style>body{font:16px/1.5 system-ui;margin:3em auto;padding:0 4%;max-width:1050px;color:#173754;background:#f4f7fa}article{background:white;border-left:5px solid #068675;padding:1em;margin:1em 0}article.skip{border-color:#c55931}a{color:#095b91}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf3f6;padding:1em}summary{cursor:pointer}</style>
-  <h1>FingerWikiBot · Предварительный план</h1><p>Схема требует согласования. missing — требуется создание, review — проверить вручную. Повтор идентификатора может означать другой язык.</p>"""
+  <h1>FingerWikiBot · Proposed edits</h1><p>The category tree needs community agreement. A missing category would need to be created. Review flagged categories manually. Repeated identifiers may indicate translations.</p>"""
         )
         h.write(
-            f"<p>Проверено {summary['checked']} · кандидатов до проверки повторов {summary['results']['candidate']} · <a href='#files'>К файлам</a></p><details><summary>Распределение по годам и статус категорий</summary>"
+            f"<p>Files checked {summary['checked']} · Candidates before duplicate checks {summary['results']['candidate']} · <a href='#files'>Jump to files</a></p><details><summary>Year counts and category status</summary>"
         )
         h.write(
             "<pre>"
@@ -85,7 +85,7 @@ def report(db, api, folder):
                 f'<a href="{url(name)}">{escape(name)}</a> · {categories[name]}<br>'
             )
         h.write(
-            "</details><h2 id='files'>Файлы</h2><label>Поиск по названию или идентификатору <input type=search id=filter></label> <label><input type=checkbox id=skips> Только пропуски и повторы</label> <output id=found></output>"
+            "</details><h2 id='files'>Files</h2><label>Search by title or identifier <input type=search id=filter></label> <label><input type=checkbox id=skips> Show only skipped files and duplicates</label> <output id=found></output>"
         )
         writer = csv.writer(c)
 
@@ -121,8 +121,8 @@ def report(db, api, folder):
             h.write(
                 f"""<article class="{'skip' if label!='candidate' else ''}"><b>№ {r['id']} · {escape(label)} · {escape(r['target'])}</b><br>
    <a href="{r['url']}">{escape(r['title'])}</a> · <a href="https://commons.wikimedia.org/w/index.php?oldid={r['rev']}">rev {r['rev']}</a>
-   <p>ID {escape(str(r['ids']))} · URL {escape(str(r['sources']))} · Метаданные {escape(str(r['metadata']))}</p>
-   <details><summary>Категории</summary>{escape(' · '.join(r['categories']))}</details><pre>{escape(d)}</pre></article>"""
+   <p>ID {escape(str(r['ids']))} · URL {escape(str(r['sources']))} · Metadata {escape(str(r['metadata']))}</p>
+   <details><summary>Categories</summary>{escape(' · '.join(r['categories']))}</details><pre>{escape(d)}</pre></article>"""
             )
         j.write("]}")
         h.write("""<script>
@@ -135,7 +135,7 @@ function update(){
   row.hidden=(skips.checked&&!row.classList.contains("skip"))||!s.includes(q);
   if(!row.hidden)n++;
  }
- document.getElementById("found").textContent="Показано "+n;
+ document.getElementById("found").textContent="Showing "+n;
 }
 query.oninput=skips.onchange=update;
 update();

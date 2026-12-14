@@ -1,7 +1,8 @@
-# Работа с FingerWikiBot
+# Working on FingerWikiBot
 
-- Оператор Wikimedia Commons — FingerWiki. По умолчанию допустимо только чтение. Без отдельного явного разрешения оператора не регистрировать аккаунты, не публиковать тексты и не запускать запись или откат. Для новой задачи уточнить объём разрешения сообщества.
-- Не добавлять в Git локальные данные, отчёты, черновики, конфигурацию пользователя, токены, cookies, пароли и логи. Проверять git diff --cached перед публикацией. Для новых исходников проверить список разрешённых путей в .gitignore.
-- Новую задачу изолировать в fingerwikibot/tasks и зарегистрировать в TASKS. Сетевые операции выполнять через API. Планировщик должен быть чистой функцией. Сохранять неопределённость как причину пропуска.
-- Сохранять точный текст вне целевого изменения. Не ослаблять проверку ревизий, подтверждение каждой записи, лимиты и защиту от повторения запросов с неизвестным результатом.
-- Запускать python -m pytest -q. Тесты выполняются без сети с синтетическими примерами. Проверить diff, повторный запуск и откат при чужой последующей правке. Изменения CLI и схемы SQLite документировать в README на русском. Для миграций предварительно подготовить копию базы.
+- FingerWiki operates this bot on Wikimedia Commons. Default to read-only access. Obtain separate, explicit operator permission before registering accounts, publishing text on Commons, editing or reverting. Check community approval for each new task.
+- Keep local data, reports, drafts, user configuration, tokens, cookies, passwords and logs out of Git. Inspect git diff --cached before publishing. Check the .gitignore allowlist for new source files.
+- Isolate each task in fingerwikibot/tasks and register it in TASKS. Use the API client for network access. Keep planners pure and record uncertainty as a reason to skip.
+- Preserve all text outside the intended change. Maintain revision checks, per-edit confirmation, rate limits and protection against retrying writes with unknown outcomes.
+- Run python -m pytest -q. Tests use synthetic pages offline. Check diffs, repeat runs and rollback after another contributor edits the page. Back up databases before migration.
+- Document CLI and SQLite changes in both README.md (English) and README.ru.md (Russian). Keep the two guides in sync. Use English for code and report labels.

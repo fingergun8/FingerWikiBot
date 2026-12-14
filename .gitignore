@@ -1,6 +1,7 @@
 *
 !/.gitignore
 !/README.md
+!/README.ru.md
 !/LICENSE
 !/AGENTS.md
 !/pyproject.toml
