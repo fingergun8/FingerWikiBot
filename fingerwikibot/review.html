@@ -1,0 +1,30 @@
+<!doctype html><html lang=ru><meta charset=utf-8><title>ISS · Проверка</title>
+<style>body{max-width:1040px;margin:auto;padding:2em;background:#eef3f7;color:#12334b;font:16px/1.5 system-ui}button,input,textarea{padding:.6em;border:1px solid #99aec1;border-radius:6px;margin:3px}button{background:#114865;color:white;cursor:pointer}img{width:340px;max-width:100%;float:right;margin:10px}pre,textarea{white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:1em}textarea{width:94%;height:170px}a{color:#07587d}</style>
+<h1>ISS030 · Проверка кадров</h1>
+<p>Решения сохраняются в браузере. Экспортируйте их для переноса в SQLite. Публикации нет.</p>
+<input id=q size=43 placeholder="Дата, категория, признак, статус или проблема"><input id=lo type=number placeholder="От"><input id=hi type=number placeholder="До">
+<button id=prev>←</button><button id=next>→</button><span id=count></span>
+<div id=card></div><textarea id=edit></textarea><div id=actions></div>
+<label><input type=checkbox id=mark>Проверено для пакета</label><button id=batch>Подтвердить отмеченные</button><button id=save>Экспорт решений</button><p id=msg></p>
+<script>
+const data=__DATA__, by=id=>document.getElementById(id), esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let i=0,rows=data,current,marked=new Set()
+function decision(x){return JSON.parse(localStorage.getItem(x.version)||'null')||x.review}
+function show(){
+ current=rows[i];let x=current
+ by('count').textContent=rows.length?(i+1)+' / '+rows.length:'0'
+ by('card').textContent='';by('edit').value='';by('msg').textContent=''
+ if(!x)return
+ by('mark').checked=marked.has(x)
+ by('card').innerHTML='<img referrerpolicy=no-referrer src="'+esc(x.thumbnail||'')+'"><h2>'+esc(x.id)+'</h2><a href="'+esc(x.commons)+'">Commons</a> · <a href="'+esc(x.nasa)+'">NASA</a><p>'+esc([x.date,x.camera,x.focal,x.sun,x.status].join(' · '))+'</p><p>'+esc(x.description)+'</p><p>'+esc(x.categories.join(' · '))+'</p><pre>'+esc(JSON.stringify({проблемы:x.issues,признаки:x.features,визуально:x.operator,основания:x.decisions,SDC:x.existing_sdc},null,2))+'</pre><pre>'+esc(x.diff)+'</pre>'
+ let d=decision(x);by('edit').value=d?.text??JSON.stringify({категории:x.add,описание:x.new,подпись:x.caption,SDC:x.sdc},null,2);by('msg').textContent=d?.action||''
+}
+for(let id of ['q','lo','hi'])by(id).oninput=()=>{rows=data.filter(x=>x.n>=Number(by('lo').value)&&x.n<=Number(by('hi').value||81527)&&JSON.stringify(x).toLowerCase().includes(by('q').value.toLowerCase()));i=0;show()}
+by('prev').onclick=()=>{if(i>0)i--;show()};by('next').onclick=()=>{if(i+1<rows.length)i++;show()}
+function set(x,action,text){if(x)localStorage.setItem(x.version,JSON.stringify({version:x.version,n:x.n,action,text}))}
+for(let a of ['Подтвердить','Отклонить','Изменить','Пропустить','Проверить повторно']){let b=document.createElement('button');b.textContent=a;b.onclick=()=>{set(current,a,by('edit').value);show()};by('actions').append(b)}
+by('mark').onchange=()=>{if(current)by('mark').checked?marked.add(current):marked.delete(current)}
+by('batch').onclick=()=>{for(let x of marked)if(x.add.length||x.new||x.sdc.length)set(x,'Подтвердить',decision(x)?.text??JSON.stringify([x.add,x.new,x.caption,x.sdc]));marked.clear();show()}
+by('save').onclick=()=>{let a=document.createElement('a');a.download='decisions.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(data.map(decision).filter(Boolean))]));a.click()}
+show()
+</script></html>

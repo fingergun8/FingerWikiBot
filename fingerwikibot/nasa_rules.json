@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "aurora",
+      "category": "Category:Aurora viewed from space",
+      "source": "mlfeat",
+      "condition": "AURORA",
+      "item": null,
+      "confidence": "probable",
+      "review": true,
+      "reason": "NASA machine detection supports generic aurora only."
+    },
+    {
+      "id": "north",
+      "category": "Category:Aurora borealis viewed from space",
+      "source": "operator",
+      "condition": "aurora borealis",
+      "item": "Q114612388",
+      "confidence": "confirmed",
+      "review": true,
+      "reason": "Visual confirmation required for Aurora borealis viewed from space"
+    },
+    {
+      "id": "south",
+      "category": "Category:Aurora australis viewed from space",
+      "source": "operator",
+      "condition": "aurora australis",
+      "item": null,
+      "confidence": "confirmed",
+      "review": true,
+      "reason": "Visual confirmation required for Aurora australis viewed from space"
+    },
+    {
+      "id": "night",
+      "category": "Category:Earth at night seen from space",
+      "source": "operator",
+      "condition": "night",
+      "item": null,
+      "confidence": "confirmed",
+      "review": true,
+      "reason": "Visual confirmation required for Earth at night seen from space"
+    },
+    {
+      "id": "day",
+      "category": "Category:Daytime Earth viewed from space",
+      "source": "operator",
+      "condition": "day",
+      "item": null,
+      "confidence": "confirmed",
+      "review": true,
+      "reason": "Visual confirmation required for Daytime Earth viewed from space"
+    },
+    {
+      "id": "curve",
+      "category": "Category:Curvature of the horizon",
+      "source": "operator",
+      "condition": "curvature",
+      "item": null,
+      "confidence": "confirmed",
+      "review": true,
+      "reason": "Visual confirmation required for Curvature of the horizon"
+    },
+    {
+      "id": "solar",
+      "category": "Category:Solar array panels of the International Space Station",
+      "source": "operator",
+      "condition": "solar array",
+      "item": "Q217941",
+      "confidence": "confirmed",
+      "review": true,
+      "reason": "Visual confirmation required for Solar array panels of the International Space Station"
+    },
+    {
+      "id": "airglow",
+      "category": "Category:Airglow from space",
+      "source": "operator",
+      "condition": "airglow",
+      "item": null,
+      "confidence": "confirmed",
+      "review": true,
+      "reason": "Visual confirmation required for Airglow from space"
+    }
+  ]
+}

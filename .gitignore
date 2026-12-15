@@ -12,3 +12,6 @@
 !/fingerwikibot/tasks/*.py
 !/tests/
 !/tests/test_*.py
+!.env.example
+!/fingerwikibot/nasa_rules.json
+!/fingerwikibot/review.html

@@ -108,3 +108,27 @@ Rollback restores the previous text in a new revision only if the latest revisio
 - state.py handles snapshots and cursors, categories.py checks the tree, wiki.py edits links, inventory.py builds the title index, report.py exports plans and execution.py controls writes and rollback.
 - Add related tasks under fingerwikibot/tasks with ROOTS and plan(page, root, subcats), register them in TASKS and select them with --task. See tasks/eu.py and [development guidelines](AGENTS.md). Inventory and sampling use the EU identifier helpers. OCR, Structured Data and content-based deduplication would require separate planners or executors.
 - Tests use synthetic pages and mocked API responses. Keep local reports and databases out of Git. The MIT license covers the code. Commons content retains its own licensing terms.
+
+## NASA Earth Observations · read-only pilot
+
+Use the installation above on Windows or Python 3.11+ on Linux. Run the following from the repository root.
+
+```powershell
+& $python -m fingerwikibot nasa scan --id ISS030-E-80942
+& $python -m fingerwikibot nasa scan --from-frame 80932 --to-frame 80952
+& $python -m fingerwikibot nasa resume
+& $python -m fingerwikibot nasa analyze --offline
+& $python -m fingerwikibot nasa inspect --id ISS030-E-80942 --offline
+Start-Process .\local\nasa\review.html
+& $python -m fingerwikibot nasa report --offline --import-review "$HOME\Downloads\decisions.json"
+```
+
+The pilot covers ISS030-E-80678 through 81527 on 5 February 2012. Mission, roll, category and date are fixed. Use --limit or frame bounds for smaller runs. The --output folder defaults to local/nasa. Partial reports use range subfolders. The SQLite cache stores Commons snapshots in frames, plans and reference data in cache, and imported decisions in review. Resume skips completed batches. Use --refresh for new snapshots. Dry runs may read the network. Offline analysis uses the cache.
+
+Request a free [NASA Photos Database key](https://eol.jsc.nasa.gov/SearchPhotos/PhotosDatabaseAPI/) from jsc-earthweb@mail.nasa.gov. In PowerShell 7 use `$env:NASA_PHOTOS_API_KEY = Read-Host -MaskInput`. No .env file is read. Run resume again to request seven tables independently. Without a key, single-frame scans also look for features on the public NASA page. Range scans use Commons and cached evidence. The authenticated client awaits live testing.
+
+Analyze, review, report and export produce CSV, JSON, Markdown and a Russian operator interface. Thumbnails require internet access. Browser decisions stay local. Download decisions.json and import it as above. Only mark reviewed suggestions for batch confirmation. No publishing path exists. See rules.json for examples, licenses.json for diagnostic flags and sequence.json for changes including gaps in metadata coverage.
+
+Extend fingerwikibot/nasa_rules.json with documented mlfeat codes or visual operator evidence, bump version, test and refresh reference data. Other expeditions require a separate database and changes to title matching, identifiers, date checks, query bounds and tests. Alternative titles need review. Source availability, licensing and Wikidata constraint checks are partial. The pilot does not infer countries from nadir, identify arbitrary series or generalise visual evidence across frames. Synthetic fixtures are separate from live records.
+
+Import individual visual observations with --observations path.json. Map full ISS identifiers to arrays of verified operator conditions, earth or clouds. Use an empty array to clear a frame. Never copy observations to neighbouring frames.

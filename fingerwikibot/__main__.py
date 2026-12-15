@@ -8,6 +8,12 @@ from .execution import run
 
 
 def main():
+    import sys
+
+    if sys.argv[1:2] == ["nasa"]:
+        from . import nasa
+
+        return nasa.main(sys.argv[2:])
     p = argparse.ArgumentParser()
     p.add_argument(
         "command",

@@ -17,3 +17,6 @@ fingerwikibot = "fingerwikibot.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["fingerwikibot*"]
+
+[tool.setuptools.package-data]
+fingerwikibot = ["nasa_rules.json", "review.html"]
