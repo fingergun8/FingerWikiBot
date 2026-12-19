@@ -37,7 +37,8 @@ def prepare(db, api, task, r, op, counts):
             or parent not in p["categories"]
         ):
             raise ValueError("category tree not ready")
-    return rev, r["after"], "Categorize by legal identifier " + r["ids"][0] + " (year)"
+    # Match Commons HotCat's single-category replacement summary.
+    return rev, r["after"], f"±[[{fresh['root']}]]→[[{fresh['target']}]]"
 
 
 def run(db, api, task, op, ids, write):

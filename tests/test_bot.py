@@ -169,6 +169,10 @@ def test_write_and_rollback(monkeypatch):
         prepare(db, api, eu, r, "apply", {"EUR 1974-728": 1})
     current[TITLE] = page()
     run(db, api, eu, "apply", [1], True)
+    assert api.edit.call_args.args[3] == (
+        "±[[Category:European Union Regulations]]"
+        "→[[Category:European Union Regulations of 1974]]"
+    )
     for rev, user in [(8, "Other"), (10, BOT)]:
         current[TITLE] = page(rev=rev, user=user, text=r["after"])
         with pytest.raises(ValueError):
@@ -176,6 +180,7 @@ def test_write_and_rollback(monkeypatch):
     current[TITLE] = page(rev=8, user=BOT, text=r["after"])
     run(db, api, eu, "rollback", [1], True)
     assert api.edit.call_args.args[1] == r["before"]
+    assert api.edit.call_args.args[3] == "Revert own categorization (revision 8)"
     assert db.execute("SELECT old,new FROM journal").fetchall() == [(7, 8), (8, 9)]
 
 
